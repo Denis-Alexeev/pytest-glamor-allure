@@ -76,6 +76,39 @@ class PatchHelper:
         return bool(fixturedef._autouse)
 
     @classmethod
+    def get_fixturedefs(cls, fixture_name: str) -> list["FixtureDef"]:
+        """Get fixturedefs registered under the given fixture name."""
+        fixt_mgr = cast('FixtureManager', cls.fixt_mgr)
+        arg2fixturedefs = getattr(fixt_mgr, '_arg2fixturedefs', None)
+        if arg2fixturedefs is not None:
+            return list(arg2fixturedefs.get(fixture_name, []))
+        if hasattr(fixt_mgr, '_arg2node2fixturedefs'):
+            return cls._collect_fixturedefs(fixt_mgr, fixture_name)
+        msg = (
+            f'Unsupported pytest version: '
+            f'{type(fixt_mgr).__name__} has neither '
+            f'_arg2fixturedefs nor _arg2node2fixturedefs'
+        )
+        raise RuntimeError(msg)
+
+    @staticmethod
+    def _collect_fixturedefs(
+        fixt_mgr: "FixtureManager",
+        fixture_name: str,
+    ) -> list["FixtureDef"]:
+        """Collect fixturedefs from pytest 9.2 per-node fixture maps."""
+        fixturedefs_maps = (
+            fixt_mgr._arg2node2fixturedefs,
+            getattr(fixt_mgr, '_arg2nodeid2fixturedefs', {}),
+        )
+        fixturedefs: list[FixtureDef] = []
+        for fixturedefs_map in fixturedefs_maps:
+            fixturedefs_by_node = fixturedefs_map.get(fixture_name, {})
+            for node_fixturedefs in fixturedefs_by_node.values():
+                fixturedefs.extend(node_fixturedefs)
+        return fixturedefs
+
+    @classmethod
     def get_real_function_of_fixture(
         cls,
         current_frame: FrameType,
@@ -83,10 +116,7 @@ class PatchHelper:
         """Get real function object of fixture from current frame."""
         fixture_frame = cast('FrameType', current_frame.f_back)
         fixture_name = fixture_frame.f_code.co_name
-        fixturedefs = cast(
-            'FixtureManager',
-            cls.fixt_mgr,
-        )._arg2fixturedefs.get(fixture_name, [])
+        fixturedefs = cls.get_fixturedefs(fixture_name)
         if not fixturedefs:
             msg = f'there is no fixture named "{fixture_name}"'
             raise RuntimeError(msg)
