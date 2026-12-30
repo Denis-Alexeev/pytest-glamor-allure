@@ -76,6 +76,24 @@ class PatchHelper:
         return bool(fixturedef._autouse)
 
     @classmethod
+    def get_fixturedefs(cls, fixture_name: str) -> list["FixtureDef"]:
+        """Get fixturedefs registered under the given fixture name."""
+        fixt_mgr = cast('FixtureManager', cls.fixt_mgr)
+        arg2fixturedefs = getattr(fixt_mgr, '_arg2fixturedefs', None)
+        if arg2fixturedefs is not None:
+            return list(arg2fixturedefs.get(fixture_name, []))
+        node2fixturedefs = getattr(fixt_mgr, '_arg2node2fixturedefs', {})
+        nodeid2fixturedefs = getattr(fixt_mgr, '_arg2nodeid2fixturedefs', {})
+        return [
+            fixturedef
+            for fixturedefs_by_key in (node2fixturedefs, nodeid2fixturedefs)
+            for fixturedefs in (
+                fixturedefs_by_key.get(fixture_name, {}).values()
+            )
+            for fixturedef in fixturedefs
+        ]
+
+    @classmethod
     def get_real_function_of_fixture(
         cls,
         current_frame: FrameType,
@@ -83,10 +101,7 @@ class PatchHelper:
         """Get real function object of fixture from current frame."""
         fixture_frame = cast('FrameType', current_frame.f_back)
         fixture_name = fixture_frame.f_code.co_name
-        fixturedefs = cast(
-            'FixtureManager',
-            cls.fixt_mgr,
-        )._arg2fixturedefs.get(fixture_name, [])
+        fixturedefs = cls.get_fixturedefs(fixture_name)
         if not fixturedefs:
             msg = f'there is no fixture named "{fixture_name}"'
             raise RuntimeError(msg)
