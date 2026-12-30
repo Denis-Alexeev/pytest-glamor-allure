@@ -39,6 +39,8 @@ jobs:
             tox-env: py311-pytest91
           - python-version: "3.11"
             tox-env: py311-pytest92
+          - python-version: "3.11"
+            tox-env: py311-pytestlatest
 
           - python-version: "3.12"
             tox-env: py312-pytest90
@@ -46,6 +48,8 @@ jobs:
             tox-env: py312-pytest91
           - python-version: "3.12"
             tox-env: py312-pytest92
+          - python-version: "3.12"
+            tox-env: py312-pytestlatest
 
           - python-version: "3.13"
             tox-env: py313-pytest90
@@ -53,6 +57,8 @@ jobs:
             tox-env: py313-pytest91
           - python-version: "3.13"
             tox-env: py313-pytest92
+          - python-version: "3.13"
+            tox-env: py313-pytestlatest
 
           - python-version: "3.14"
             tox-env: py314-pytest90
@@ -60,6 +66,8 @@ jobs:
             tox-env: py314-pytest91
           - python-version: "3.14"
             tox-env: py314-pytest92
+          - python-version: "3.14"
+            tox-env: py314-pytestlatest
 
           - python-version: "3.15"
             tox-env: py315-pytest90
@@ -67,6 +75,8 @@ jobs:
             tox-env: py315-pytest91
           - python-version: "3.15"
             tox-env: py315-pytest92
+          - python-version: "3.15"
+            tox-env: py315-pytestlatest
 
     steps:
       - uses: actions/checkout@v7

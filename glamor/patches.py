@@ -82,16 +82,31 @@ class PatchHelper:
         arg2fixturedefs = getattr(fixt_mgr, '_arg2fixturedefs', None)
         if arg2fixturedefs is not None:
             return list(arg2fixturedefs.get(fixture_name, []))
-        node2fixturedefs = getattr(fixt_mgr, '_arg2node2fixturedefs', {})
-        nodeid2fixturedefs = getattr(fixt_mgr, '_arg2nodeid2fixturedefs', {})
-        return [
-            fixturedef
-            for fixturedefs_by_key in (node2fixturedefs, nodeid2fixturedefs)
-            for fixturedefs in (
-                fixturedefs_by_key.get(fixture_name, {}).values()
+        if hasattr(fixt_mgr, '_arg2node2fixturedefs'):
+            node2fixturedefs = fixt_mgr._arg2node2fixturedefs
+            nodeid2fixturedefs = getattr(
+                fixt_mgr,
+                '_arg2nodeid2fixturedefs',
+                {},
             )
-            for fixturedef in fixturedefs
-        ]
+            return [
+                fixturedef
+                for fixturedefs_by_key in (
+                    node2fixturedefs,
+                    nodeid2fixturedefs,
+                )
+                for fixturedefs in fixturedefs_by_key.get(
+                    fixture_name,
+                    {},
+                ).values()
+                for fixturedef in fixturedefs
+            ]
+        msg = (
+            f'Unsupported pytest version: '
+            f'{type(fixt_mgr).__name__} has neither '
+            f'_arg2fixturedefs nor _arg2node2fixturedefs'
+        )
+        raise RuntimeError(msg)
 
     @classmethod
     def get_real_function_of_fixture(
