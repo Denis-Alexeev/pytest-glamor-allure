@@ -83,30 +83,30 @@ class PatchHelper:
         if arg2fixturedefs is not None:
             return list(arg2fixturedefs.get(fixture_name, []))
         if hasattr(fixt_mgr, '_arg2node2fixturedefs'):
-            node2fixturedefs = fixt_mgr._arg2node2fixturedefs
-            nodeid2fixturedefs = getattr(
-                fixt_mgr,
-                '_arg2nodeid2fixturedefs',
-                {},
-            )
-            return [
-                fixturedef
-                for fixturedefs_by_key in (
-                    node2fixturedefs,
-                    nodeid2fixturedefs,
-                )
-                for fixturedefs in fixturedefs_by_key.get(
-                    fixture_name,
-                    {},
-                ).values()
-                for fixturedef in fixturedefs
-            ]
+            return cls._collect_fixturedefs(fixt_mgr, fixture_name)
         msg = (
             f'Unsupported pytest version: '
             f'{type(fixt_mgr).__name__} has neither '
             f'_arg2fixturedefs nor _arg2node2fixturedefs'
         )
         raise RuntimeError(msg)
+
+    @staticmethod
+    def _collect_fixturedefs(
+        fixt_mgr: "FixtureManager",
+        fixture_name: str,
+    ) -> list["FixtureDef"]:
+        """Collect fixturedefs from pytest 9.2 per-node fixture maps."""
+        fixturedefs_maps = (
+            fixt_mgr._arg2node2fixturedefs,
+            getattr(fixt_mgr, '_arg2nodeid2fixturedefs', {}),
+        )
+        fixturedefs: list[FixtureDef] = []
+        for fixturedefs_map in fixturedefs_maps:
+            fixturedefs_by_node = fixturedefs_map.get(fixture_name, {})
+            for node_fixturedefs in fixturedefs_by_node.values():
+                fixturedefs.extend(node_fixturedefs)
+        return fixturedefs
 
     @classmethod
     def get_real_function_of_fixture(
